@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AC Widget — your air conditioner, in the menubar</title>
+<meta name="description" content="A macOS menubar panel for smart air conditioners. Temperature dial, modes, swing, running cost and lid automation — one click away, native to macOS.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="AC Widget">
+<meta property="og:description" content="A macOS menubar panel for smart air conditioners. One click away, native to macOS.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a84ff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M2 12h20M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E">
+
+<style>
+:root{
+  --bg:#ffffff; --bg2:#f5f5f7; --card:#ffffff; --text:#1d1d1f; --muted:#6e6e73;
+  --line:#d8d8dd; --accent:#0071e3; --accent-soft:rgba(0,113,227,.10);
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 12px 32px rgba(0,0,0,.08);
+  --radius:18px;
+  --maxw:1080px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#000000; --bg2:#0d0d0f; --card:#161618; --text:#f5f5f7; --muted:#9a9aa0;
+    --line:#2a2a2d; --accent:#0a84ff; --accent-soft:rgba(10,132,255,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.55);
+  }
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text); font-family:var(--font);
+  font-size:17px; line-height:1.55; letter-spacing:-.011em;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important}}
+
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%; display:block}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+
+/* ---------------------------------------------------------------- nav --- */
+nav{
+  position:sticky; top:0; z-index:10;
+  background:color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);
+}
+nav .wrap{display:flex; align-items:center; gap:18px; height:52px}
+.brand{display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px;
+  color:var(--text); letter-spacing:-.01em}
+.brand:hover{text-decoration:none}
+.brand svg{width:17px; height:17px; stroke:var(--accent); fill:none; stroke-width:2; stroke-linecap:round}
+nav .spacer{margin-left:auto}
+nav a.navlink{color:var(--muted); font-size:14px; font-weight:450}
+nav a.navlink:hover{color:var(--text); text-decoration:none}
+@media (max-width:640px){ nav a.navlink.hide-sm{display:none} }
+
+/* -------------------------------------------------------------- hero --- */
+header.hero{padding:88px 0 0; text-align:center; overflow:hidden}
+h1{
+  margin:0 0 18px; font-size:clamp(38px,6.4vw,62px); line-height:1.06;
+  font-weight:680; letter-spacing:-.025em;
+}
+.lede{
+  margin:0 auto 32px; max-width:620px; font-size:clamp(17px,2.2vw,21px);
+  color:var(--muted); line-height:1.5;
+}
+.cta{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:12px}
+.btn{
+  display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 22px;
+  border-radius:999px; font-size:15px; font-weight:550; letter-spacing:-.01em;
+  border:1px solid transparent; transition:transform .15s ease, background .15s ease;
+}
+.btn:hover{text-decoration:none; transform:translateY(-1px)}
+.btn-primary{background:var(--accent); color:#fff}
+.btn-ghost{background:transparent; color:var(--text); border-color:var(--line)}
+.btn-ghost:hover{background:var(--bg2)}
+.btn svg{width:16px; height:16px; fill:currentColor}
+.hero-meta{font-size:13px; color:var(--muted); margin:0 0 56px}
+
+.shot-hero{
+  margin:0 auto; width:min(300px,72vw);
+  border-radius:20px; box-shadow:var(--shadow);
+}
+.hero-stage{
+  position:relative; padding-bottom:72px;
+}
+.hero-stage::before{
+  content:""; position:absolute; left:50%; top:4%; translate:-50% 0;
+  width:min(640px,120vw); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle, var(--accent-soft) 0%, transparent 68%);
+  z-index:-1;
+}
+
+/* ------------------------------------------------------------ section --- */
+section{padding:84px 0; border-top:1px solid var(--line)}
+section.alt{background:var(--bg2)}
+.eyebrow{
+  font-size:12px; font-weight:620; letter-spacing:.07em; text-transform:uppercase;
+  color:var(--accent); margin:0 0 12px;
+}
+h2{margin:0 0 14px; font-size:clamp(27px,3.6vw,38px); line-height:1.14;
+  font-weight:660; letter-spacing:-.021em}
+h3{margin:0 0 7px; font-size:17px; font-weight:600; letter-spacing:-.012em}
+.sub{margin:0 0 44px; color:var(--muted); max-width:620px; font-size:17px}
+
+/* ----------------------------------------------------------- feature --- */
+.grid{display:grid; gap:18px; grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:24px 22px;
+}
+.card p{margin:0; color:var(--muted); font-size:15px; line-height:1.5}
+.ico{
+  width:34px; height:34px; border-radius:10px; background:var(--accent-soft);
+  display:grid; place-items:center; margin-bottom:14px;
+}
+.ico svg{width:18px; height:18px; stroke:var(--accent); fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+
+/* ------------------------------------------------------------- split --- */
+.split{display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center}
+.split.flip > .split-media{order:-1}
+@media (max-width:820px){
+  .split{grid-template-columns:1fr; gap:36px}
+  .split.flip > .split-media{order:0}
+}
+.split-media img{
+  border-radius:16px; box-shadow:var(--shadow); margin:0 auto;
+  width:min(320px,100%);
+}
+.split ul{margin:20px 0 0; padding:0; list-style:none}
+.split li{position:relative; padding-left:26px; margin-bottom:11px; color:var(--muted); font-size:15.5px}
+.split li::before{
+  content:""; position:absolute; left:4px; top:9px; width:7px; height:7px;
+  border-radius:50%; background:var(--accent);
+}
+.split li b{color:var(--text); font-weight:580}
+
+/* ---------------------------------------------------------- gallery --- */
+.gallery{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; align-items:start}
+@media (max-width:820px){.gallery{grid-template-columns:1fr; max-width:360px; margin:0 auto}}
+.gallery figure{margin:0}
+.gallery img{border-radius:16px; box-shadow:var(--shadow)}
+.gallery figcaption{margin-top:12px; font-size:13.5px; color:var(--muted); text-align:center}
+
+/* ------------------------------------------------------------ steps --- */
+.steps{counter-reset:s; display:grid; gap:14px; max-width:720px}
+.step{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:18px 20px 18px 56px; position:relative;
+  /* Grid children default to min-width:auto, which lets the <pre> below push
+     the whole page sideways on a narrow screen instead of scrolling itself. */
+  min-width:0;
+}
+.step::before{
+  counter-increment:s; content:counter(s);
+  position:absolute; left:18px; top:18px; width:24px; height:24px; border-radius:50%;
+  background:var(--accent); color:#fff; font-size:13px; font-weight:620;
+  display:grid; place-items:center;
+}
+.step p{margin:0 0 10px; font-size:15px; color:var(--muted); overflow-wrap:anywhere}
+.step p:last-child{margin-bottom:0}
+pre{
+  margin:0; padding:13px 15px; background:var(--bg2); border:1px solid var(--line);
+  border-radius:10px; overflow-x:auto; max-width:100%;
+  font-family:var(--mono); font-size:13px;
+  line-height:1.65; color:var(--text);
+}
+section.alt pre{background:var(--bg)}
+code{font-family:var(--mono); font-size:.9em}
+
+/* ------------------------------------------------------------ table --- */
+.facts{display:grid; grid-template-columns:repeat(2,1fr); gap:18px}
+@media (max-width:700px){.facts{grid-template-columns:1fr}}
+.fact{border-top:1px solid var(--line); padding-top:16px}
+.fact h3{margin-bottom:5px}
+.fact p{margin:0; color:var(--muted); font-size:15px}
+
+/* ----------------------------------------------------------- footer --- */
+footer{border-top:1px solid var(--line); padding:44px 0 56px; font-size:13.5px; color:var(--muted)}
+footer p{margin:0 0 10px; max-width:720px; line-height:1.6}
+footer a{color:var(--muted); text-decoration:underline}
+footer a:hover{color:var(--text)}
+.footrow{display:flex; gap:18px; flex-wrap:wrap; margin-top:18px}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/></svg>
+      AC Widget
+    </a>
+    <span class="spacer"></span>
+    <a class="navlink hide-sm" href="#features">Features</a>
+    <a class="navlink hide-sm" href="#electricity">Electricity</a>
+    <a class="navlink" href="#install">Install</a>
+    <a class="navlink" href="https://github.com/Bharathshiva24/AC-Widget">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-stage">
+    <h1>Your air conditioner,<br>in the menubar.</h1>
+    <p class="lede">
+      One click puts the dial, the modes and this month's running cost on screen —
+      a native macOS popover rather than a phone app on the other side of the room.
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/Bharathshiva24/AC-Widget">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        View on GitHub
+      </a>
+      <a class="btn btn-ghost" href="#install">How to install</a>
+    </div>
+    <p class="hero-meta">Open source · MIT · macOS 11 or newer · Python 3.9+</p>
+
+    <picture>
+      <source srcset="shots/panel-dark.png" media="(prefers-color-scheme: dark)">
+      <img class="shot-hero" src="shots/panel-light.png" width="640" height="1344"
+           alt="The AC Widget panel: a temperature dial set to 24°C, mode buttons, fan speed, both swing selectors and preset toggles.">
+    </picture>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <p class="eyebrow">What it does</p>
+    <h2>Everything on one screen</h2>
+    <p class="sub">
+      A 320&thinsp;pt popover that sizes itself to the unit it is talking to. No tabs,
+      no settings list, nothing to scroll past to reach the temperature.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-6.4 2.6"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>A dial, not a stepper</h3>
+        <p>A 270° temperature dial you can drag, nudge with <code>−</code>&hairsp;/&hairsp;<code>+</code>, or move with the arrow keys.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></div>
+        <h3>Both swing axes</h3>
+        <p>Up-and-down and left-to-right in separate rows, with the horizontal options named for where the air is pointed.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></div>
+        <h3>Modes and presets</h3>
+        <p>Cool, Dry, Fan and Auto, five fan speeds, and Eco and Powerful as toggles that show their state.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></div>
+        <h3>Light and dark</h3>
+        <p>Follows the system appearance and the system accent. Colours and radii are tokens declared once, not scattered through the CSS.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div>
+        <h3>Opens with the lid</h3>
+        <p>Optional: the unit switches on when the MacBook lid opens and off when it closes. Off by default, one toggle to enable.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="15" r="3"/></svg></div>
+        <h3>More than one unit</h3>
+        <p>Switch rooms from the dropdown in the header. Each unit keeps its own state, and the automation follows the one on screen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="electricity">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow">Electricity</p>
+        <h2>What it actually costs to run</h2>
+        <p class="sub" style="margin-bottom:0">
+          Settings shows how much the unit on screen has used: today, this calendar
+          month, and a thirty-day chart. Figures are in units — one unit is one kWh,
+          the same unit your bill counts.
+        </p>
+        <ul>
+          <li><b>Nothing to install.</b> Read from the manufacturer's own consumption records, so there is no meter to wire up.</li>
+          <li><b>Never in the way.</b> Fetched quietly in the background; the panel always answers from cache.</li>
+          <li><b>Honest about gaps.</b> Days with no reading are drawn as gaps, not as zero — those are different things.</li>
+        </ul>
+      </div>
+      <div class="split-media">
+        <picture>
+          <source srcset="shots/energy-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="shots/energy-light.png" width="640" height="360"
+               alt="The Electricity section: today at 3.6 units and this month at 119, above a thirty-day bar chart.">
+        </picture>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="automation">
+  <div class="wrap">
+    <div class="split flip">
+      <div>
+        <p class="eyebrow">Automation</p>
+        <h2>It knows when you have left</h2>
+        <p class="sub" style="margin-bottom:0">
+          Turn on Automatic control and the air conditioner follows the MacBook lid:
+          on when it opens, off when it closes. Settings shows the lid live, so you can
+          see what the app is reacting to.
+        </p>
+        <ul>
+          <li><b>Read two ways.</b> The system sleep and wake notifications, plus the clamshell flag macOS uses itself — which catches a lid closed on an external display.</li>
+          <li><b>Manual control still wins.</b> It reacts to changes rather than reconciling, so switching a unit off by hand stays off until the lid actually moves.</li>
+          <li><b>Fails quietly.</b> When the lid cannot be read at all, nothing is switched.</li>
+        </ul>
+      </div>
+      <div class="split-media">
+        <picture>
+          <source srcset="shots/automation-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="shots/automation-light.png" width="640" height="396"
+               alt="Settings with Automatic control switched on and the lid shown as open.">
+        </picture>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <p class="eyebrow">A closer look</p>
+    <h2>Three states, one layout</h2>
+    <p class="sub">
+      Switched off, the dial goes quiet and the controls dim in place rather than
+      disappearing — so the panel never jumps around under the pointer.
+    </p>
+    <div class="gallery">
+      <figure>
+        <img src="shots/panel-light.png" width="640" height="1344" alt="The panel in light appearance, cooling to 24°C.">
+        <figcaption>Light</figcaption>
+      </figure>
+      <figure>
+        <img src="shots/panel-dark.png" width="640" height="1344" alt="The same panel in dark appearance.">
+        <figcaption>Dark</figcaption>
+      </figure>
+      <figure>
+        <img src="shots/panel-off.png" width="640" height="1344" alt="The panel with the unit switched off, controls dimmed in place.">
+        <figcaption>Switched off</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <p class="eyebrow">Install</p>
+    <h2>Four commands</h2>
+    <p class="sub">
+      No installer and no account. Credentials go into the macOS Keychain, and
+      <code>AC.app</code> lands in your Applications folder.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <p>Clone it and move in.</p>
+<pre>git clone https://github.com/Bharathshiva24/AC-Widget.git ~/ac-control
+cd ~/ac-control</pre>
+      </div>
+      <div class="step">
+        <p>Make a virtual environment and install the dependencies.</p>
+<pre>python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt</pre>
+      </div>
+      <div class="step">
+        <p>Run setup. It asks which brand you have, stores the credentials in your Keychain, and installs the app.</p>
+<pre>bash setup.sh</pre>
+      </div>
+      <div class="step">
+        <p>Look for <b>AC</b> in your menubar. To have it start with your Mac, add it under System&nbsp;Settings → General → Login&nbsp;Items.</p>
+        <p>Want to see it first, without any hardware? <code>python ac_panel.py --demo</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <p class="eyebrow">Under the hood</p>
+    <h2>One file per brand</h2>
+    <p class="sub">
+      Air conditioners are reached through a driver layer. A driver declares what its
+      unit can do, and the panel draws only those controls — a unit without swing simply
+      never gets that selector, with no interface code to change.
+    </p>
+
+    <div class="facts">
+      <div class="fact">
+        <h3>Supported today</h3>
+        <p>Panasonic MirAIe over the cloud, tested against production units, plus a built-in simulator that needs no hardware or account.</p>
+      </div>
+      <div class="fact">
+        <h3>Adding your own</h3>
+        <p>Copy <code>acbrands/template.py</code>, fill in the capabilities, implement three methods, and add one line to the registry.</p>
+      </div>
+      <div class="fact">
+        <h3>No secrets on disk</h3>
+        <p>Credentials are read from the Keychain or the environment at runtime. Nothing sensitive is written by the project or tracked in the repository.</p>
+      </div>
+      <div class="fact">
+        <h3>Local by default</h3>
+        <p>The panel binds to a random loopback port and requires a per-run token on every request. Network access is opt-in and off unless configured.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap" style="text-align:center">
+    <h2 style="margin-bottom:16px">Have a look at the code</h2>
+    <p class="sub" style="margin:0 auto 30px; text-align:center">
+      It is one Python file, a folder of drivers and a page of plain CSS and inline SVG.
+      No bundler, no front-end framework.
+    </p>
+    <div class="cta" style="margin-bottom:0">
+      <a class="btn btn-primary" href="https://github.com/Bharathshiva24/AC-Widget">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        Bharathshiva24 / AC-Widget
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <b style="color:var(--text)">AC Widget</b> is an independent, unofficial project. It is not affiliated
+      with, endorsed by, or supported by Panasonic Corporation or any other manufacturer.
+      “Panasonic” and “MirAIe” are trademarks of their respective owners and are used here
+      only to describe compatibility.
+    </p>
+    <p>
+      Communication with manufacturer services relies on community-maintained libraries and
+      undocumented endpoints. Controlling heating and cooling equipment carries real
+      consequences: no part of this project should be relied on for safety or in any setting
+      where a failure to start, stop or regulate would cause harm.
+    </p>
+    <div class="footrow">
+      <span>MIT licensed</span>
+      <a href="https://github.com/Bharathshiva24/AC-Widget">Source</a>
+      <a href="https://github.com/Bharathshiva24/AC-Widget#readme">Documentation</a>
+      <a href="https://github.com/Bharathshiva24/AC-Widget/issues">Issues</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
