@@ -5,13 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AC Widget — your air conditioner, in the menubar</title>
 <meta name="description" content="A macOS menubar panel for smart air conditioners. Temperature dial, modes, swing, running cost and lid automation — one click away, native to macOS.">
-<meta name="color-scheme" content="light dark">
-<meta property="og:title" content="AC Widget">
-<meta property="og:description" content="A macOS menubar panel for smart air conditioners. One click away, native to macOS.">
+<meta name="color-scheme" content="light">
+
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="AC Widget">
+<meta property="og:url" content="https://ac-widget.vercel.app/">
+<meta property="og:title" content="AC Widget — your air conditioner, in the menubar">
+<meta property="og:description" content="A native macOS panel for smart air conditioners: the dial, the modes and this month's running cost, one click away.">
+<meta property="og:image" content="https://ac-widget.vercel.app/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The AC Widget panel beside the words “Your air conditioner, in the menubar.”">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AC Widget — your air conditioner, in the menubar">
+<meta name="twitter:description" content="A native macOS panel for smart air conditioners: the dial, the modes and this month's running cost, one click away.">
+<meta name="twitter:image" content="https://ac-widget.vercel.app/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a84ff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M2 12h20M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E">
 
 <style>
+/* Light is the default here, rather than following the system: most people
+   arrive from a link and should see the same page. The switch in the nav
+   overrides it and the choice is remembered. */
 :root{
   --bg:#ffffff; --bg2:#f5f5f7; --card:#ffffff; --text:#1d1d1f; --muted:#6e6e73;
   --line:#d8d8dd; --accent:#0071e3; --accent-soft:rgba(0,113,227,.10);
@@ -21,12 +36,10 @@
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#000000; --bg2:#0d0d0f; --card:#161618; --text:#f5f5f7; --muted:#9a9aa0;
-    --line:#2a2a2d; --accent:#0a84ff; --accent-soft:rgba(10,132,255,.14);
-    --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.55);
-  }
+:root[data-theme="dark"]{
+  --bg:#000000; --bg2:#0d0d0f; --card:#161618; --text:#f5f5f7; --muted:#9a9aa0;
+  --line:#2a2a2d; --accent:#0a84ff; --accent-soft:rgba(10,132,255,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.55);
 }
 
 *{box-sizing:border-box}
@@ -40,7 +53,16 @@ body{
 
 a{color:var(--accent); text-decoration:none}
 a:hover{text-decoration:underline}
-img{max-width:100%; display:block}
+/* height:auto matters: without it the width/height attributes on each <img>
+   keep driving the layout height while CSS sets the width, and every
+   screenshot ends up squashed. */
+img{max-width:100%; height:auto; display:block}
+
+/* One screenshot per appearance, swapped with the theme rather than with the
+   system setting, so the pictures follow the switch in the nav. */
+.dark-only{display:none}
+:root[data-theme="dark"] .light-only{display:none}
+:root[data-theme="dark"] .dark-only{display:block}
 .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
 
 /* ---------------------------------------------------------------- nav --- */
@@ -60,6 +82,23 @@ nav .spacer{margin-left:auto}
 nav a.navlink{color:var(--muted); font-size:14px; font-weight:450}
 nav a.navlink:hover{color:var(--text); text-decoration:none}
 @media (max-width:640px){ nav a.navlink.hide-sm{display:none} }
+
+/* Theme switch: two segments, the active one carried on a sliding pill. */
+.theme{
+  display:inline-flex; align-items:center; padding:2px; gap:2px;
+  background:var(--bg2); border:1px solid var(--line); border-radius:999px;
+}
+.theme button{
+  display:grid; place-items:center; width:28px; height:22px; padding:0;
+  border:0; border-radius:999px; background:transparent; color:var(--muted);
+  cursor:pointer; transition:background .18s ease, color .18s ease;
+}
+.theme button svg{width:14px; height:14px; fill:none; stroke:currentColor;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+.theme button[aria-pressed="true"]{background:var(--card); color:var(--text);
+  box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.theme button:hover{color:var(--text)}
+.theme button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
 /* -------------------------------------------------------------- hero --- */
 header.hero{padding:88px 0 0; text-align:center; overflow:hidden}
@@ -192,6 +231,19 @@ footer a{color:var(--muted); text-decoration:underline}
 footer a:hover{color:var(--text)}
 .footrow{display:flex; gap:18px; flex-wrap:wrap; margin-top:18px}
 </style>
+
+<script>
+  /* Applied before the first paint, so a reader who chose dark last time
+     never sees a white flash on the way in. */
+  (function () {
+    try {
+      var saved = localStorage.getItem("acw-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch (e) { /* storage blocked — light is the default anyway */ }
+  })();
+</script>
 </head>
 
 <body>
@@ -207,6 +259,14 @@ footer a:hover{color:var(--text)}
     <a class="navlink hide-sm" href="#electricity">Electricity</a>
     <a class="navlink" href="#install">Install</a>
     <a class="navlink" href="https://github.com/Bharathshiva24/AC-Widget">GitHub</a>
+    <div class="theme" role="group" aria-label="Appearance">
+      <button type="button" id="t-light" aria-pressed="true" title="Light" aria-label="Light appearance">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+      </button>
+      <button type="button" id="t-dark" aria-pressed="false" title="Dark" aria-label="Dark appearance">
+        <svg viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"/></svg>
+      </button>
+    </div>
   </div>
 </nav>
 
@@ -226,11 +286,10 @@ footer a:hover{color:var(--text)}
     </div>
     <p class="hero-meta">Open source · MIT · macOS 11 or newer · Python 3.9+</p>
 
-    <picture>
-      <source srcset="shots/panel-dark.png" media="(prefers-color-scheme: dark)">
-      <img class="shot-hero" src="shots/panel-light.png" width="640" height="1344"
-           alt="The AC Widget panel: a temperature dial set to 24°C, mode buttons, fan speed, both swing selectors and preset toggles.">
-    </picture>
+    <img class="shot-hero light-only" src="shots/panel-light.png" width="640" height="1344"
+         alt="The AC Widget panel: a temperature dial set to 24°C, mode buttons, fan speed, both swing selectors and preset toggles.">
+    <img class="shot-hero dark-only" src="shots/panel-dark.png" width="640" height="1344" loading="lazy"
+         alt="">
   </div>
 </header>
 
@@ -296,11 +355,9 @@ footer a:hover{color:var(--text)}
         </ul>
       </div>
       <div class="split-media">
-        <picture>
-          <source srcset="shots/energy-dark.png" media="(prefers-color-scheme: dark)">
-          <img src="shots/energy-light.png" width="640" height="360"
-               alt="The Electricity section: today at 3.6 units and this month at 119, above a thirty-day bar chart.">
-        </picture>
+        <img class="light-only" src="shots/energy-light.png" width="640" height="360" loading="lazy"
+             alt="The Electricity section: today at 3.6 units and this month at 119, above a thirty-day bar chart.">
+        <img class="dark-only" src="shots/energy-dark.png" width="640" height="360" loading="lazy" alt="">
       </div>
     </div>
   </div>
@@ -324,11 +381,9 @@ footer a:hover{color:var(--text)}
         </ul>
       </div>
       <div class="split-media">
-        <picture>
-          <source srcset="shots/automation-dark.png" media="(prefers-color-scheme: dark)">
-          <img src="shots/automation-light.png" width="640" height="396"
-               alt="Settings with Automatic control switched on and the lid shown as open.">
-        </picture>
+        <img class="light-only" src="shots/automation-light.png" width="640" height="396" loading="lazy"
+             alt="Settings with Automatic control switched on and the lid shown as open.">
+        <img class="dark-only" src="shots/automation-dark.png" width="640" height="396" loading="lazy" alt="">
       </div>
     </div>
   </div>
@@ -461,6 +516,32 @@ pip install -r requirements.txt</pre>
     </div>
   </div>
 </footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = { light: document.getElementById("t-light"),
+                    dark:  document.getElementById("t-dark") };
+    var meta = document.querySelector('meta[name="color-scheme"]');
+
+    function apply(theme, remember) {
+      if (theme === "dark") { root.setAttribute("data-theme", "dark"); }
+      else { root.removeAttribute("data-theme"); theme = "light"; }
+      buttons.light.setAttribute("aria-pressed", String(theme === "light"));
+      buttons.dark.setAttribute("aria-pressed", String(theme === "dark"));
+      if (meta) meta.setAttribute("content", theme);
+      if (remember) {
+        try { localStorage.setItem("acw-theme", theme); } catch (e) {}
+      }
+    }
+
+    // Reflect whatever the head script already applied.
+    apply(root.getAttribute("data-theme") === "dark" ? "dark" : "light", false);
+
+    buttons.light.addEventListener("click", function () { apply("light", true); });
+    buttons.dark.addEventListener("click", function () { apply("dark", true); });
+  })();
+</script>
 
 </body>
 </html>
